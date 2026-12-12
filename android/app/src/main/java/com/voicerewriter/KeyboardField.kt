@@ -1,0 +1,74 @@
+package com.voicerewriter
+
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
+
+/**
+ * Pure decisions the voice keyboard makes about the field it is attached to and where a
+ * finished take goes. Kept free of Android services so they run in a plain JVM test.
+ */
+object KeyboardField {
+
+    /**
+     * Fields we will not record into: passwords. Dictated audio can leave the device, so a
+     * password field stays off. Incognito fields are a different case, see [isIncognito].
+     */
+    fun isSensitive(inputType: Int, imeOptions: Int): Boolean {
+        val cls = inputType and InputType.TYPE_MASK_CLASS
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+        return when (cls) {
+            InputType.TYPE_CLASS_TEXT ->
+                variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                    variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                    variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            else -> false
+        }
+    }
+
+    /**
+     * The field asked the keyboard not to learn from it ([EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING],
+     * which incognito and private tabs set). Dictation still works there; the take is just not
+     * kept in history.
+     */
+    fun isIncognito(imeOptions: Int): Boolean =
+        imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0
+
+    /**
+     * The IME action enter should perform (Search, Send, Go...), or null when it should insert a
+     * newline instead: no action declared, the field opted out ([EditorInfo.IME_FLAG_NO_ENTER_ACTION]),
+     * or it is a multi-line field where enter means a new line.
+     */
+    fun enterAction(inputType: Int, imeOptions: Int): Int? {
+        val action = imeOptions and EditorInfo.IME_MASK_ACTION
+        if (action == EditorInfo.IME_ACTION_NONE || action == EditorInfo.IME_ACTION_UNSPECIFIED) return null
+        if (imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) return null
+        if (inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0) return null
+        return action
+    }
+
+    /**
+     * A space to put before [text] so back-to-back dictations do not run together
+     * ("Wednesday." then "Come on" would otherwise land as "Wednesday.Come on").
+     *
+     * [before] is the single character before the cursor, or null/empty at the start of a field or
+     * when it could not be read. Nothing is added there, after whitespace, after an opening bracket
+     * or quote, or when the new text starts with punctuation that belongs against the previous word.
+     */
+    fun leadingSpace(before: CharSequence?, text: String): String {
+        val prev = before?.lastOrNull() ?: return ""
+        if (prev.isWhitespace() || prev in OPENERS) return ""
+        val first = text.firstOrNull() ?: return ""
+        if (first.isWhitespace() || first in CLOSERS) return ""
+        return " "
+    }
+
+    private const val OPENERS = "([{\u201C\u2018\"'"
+    private const val CLOSERS = ".,;:!?)]}\u201D\u2019%"
+
+    enum class Target { COMMIT, CLIPBOARD }
+
+    /** Commit to the attached field when there is one; otherwise the clipboard, so words are never lost. */
+    fun deliveryTarget(hasConnection: Boolean): Target =
+        if (hasConnection) Target.COMMIT else Target.CLIPBOARD
+}

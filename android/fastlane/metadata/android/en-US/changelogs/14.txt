@@ -1,0 +1,7 @@
+Now a keyboard too.
+
+• New: a voice keyboard. Switch to it and your keyboard area becomes one big mic button. Tap to start and stop, or hold to talk. It needs only the microphone, so no Accessibility or overlay permission.
+• Space bar, backspace, enter and a switch-keyboard key sit under the mic. No letters; switch back to type.
+• Dictating again adds the space for you.
+• The floating bubble is unchanged. Use either, or both.
+• Turn it on in Settings → Voice keyboard.

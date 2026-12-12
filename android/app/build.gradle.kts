@@ -15,7 +15,7 @@ android {
         // behaviour changes handled in this migration (edge-to-edge, predictive back,
         // 16 KB native page alignment) noted at each site.
         targetSdk = 36
-        versionCode = 12
+        versionCode = 14
         // Kept in step with the git tag and macOS MARKETING_VERSION from 1.1.0 on; before this
         // release the three drifted apart (Android 1.0.1 / tag v0.2.1 / macOS 0.2.1).
         versionName = "1.8.0"
@@ -118,6 +118,8 @@ dependencies {
     // android.jar version into silent nulls, which would make a JSON round-trip test pass
     // while proving nothing.
     testImplementation("org.json:json:20240303")
+    // A Context double for DictationController, which needs one for the mic permission check.
+    testImplementation("org.mockito:mockito-core:5.14.2")
 
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")

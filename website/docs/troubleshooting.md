@@ -103,6 +103,14 @@ If it opens but nothing appears, that is expected — it is a menu-bar agent wit
 
 If dictation records but never inserts, grant Accessibility in System Settings → Privacy & Security → Accessibility. It is the one hard requirement on macOS. If you chose the Apple Speech engine and it will not run, that engine additionally needs the Speech Recognition permission; the two on-device engines do not.
 
+*Voice keyboard*
+
+## The voice keyboard is not in my keyboard list, or will not stay selected
+
+Turn it on first: Android settings, then System, Keyboard, On-screen keyboard, Manage keyboards, and switch on OpenWispr voice keyboard. Android shows a warning that a keyboard can see what you type; this one only sends what you say to your chosen speech engine, and looks at nothing in the field except the one character before your cursor, to decide whether to add a space. After that, pick it from the keyboard switcher (the keyboard icon near the bottom of the screen, or the Voice keyboard row in OpenWispr's Settings).
+
+Some phone makers (Samsung, Xiaomi, OnePlus) bury these menus under a different name such as General management, Language and input, or Additional settings; searching Settings for "keyboard" usually lands on the right screen. If the keyboard keeps switching back, the phone's own keyboard may be set to take over after each app change; turn that off in its settings. The mic button tells you when the microphone permission is missing and opens the prompt for it.
+
 *Still stuck*
 
 ## Where to report something

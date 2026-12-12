@@ -7,6 +7,7 @@ Most speech to text apps ship your voice to a server. OpenWispr doesn't. The spe
 WHAT IT DOES
 • Voice typing in any app — messaging, email, notes, browser, docs, code.
 • A floating bubble for tap-to-talk over whatever is on screen.
+• Or a voice keyboard: one big mic button where your keyboard is, tap or hold to talk. No extra permissions.
 • Auto-insert — the finished text lands in the field you're focused on. No copy-paste.
 • Cleans up as it transcribes: the ums, false starts and run-ons come out as proper sentences, with punctuation.
 • "Rewrite" any text you've selected — fix the tone, tighten it, or turn notes into a message.
@@ -38,6 +39,7 @@ ABOUT PERMISSIONS
 • Microphone — to hear you when you dictate.
 • Accessibility — used for one thing only: typing your finished text into the field you're focused on. It is never used to read your screen for any other purpose, and nothing is collected, stored, or sent off your device. You can skip it and paste manually instead.
 • Overlay & notifications — for the floating tap-to-talk bubble.
+• Voice keyboard (optional) — it only types the text you dictate, and looks at no more of the field than the one character before your cursor, to place a space. Turn it on in Android's keyboard settings.
 • Contacts (optional) — matched on-device so names are spelled right; import is opt-in.
 
 Requires a 64-bit (arm64) device. Speech and language models are downloaded on first use.

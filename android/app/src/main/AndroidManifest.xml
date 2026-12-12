@@ -112,6 +112,28 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
+        <!-- Voice-only keyboard: a mic button that dictates into the focused field -->
+        <service
+            android:name=".OpenWisprKeyboardService"
+            android:exported="true"
+            android:label="@string/keyboard_label"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/method" />
+        </service>
+
+        <!-- Asks for the mic on the keyboard's behalf (a service cannot) -->
+        <activity
+            android:name=".MicPermissionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.OpenWispr.Translucent" />
+
         <!-- Restores the bubble after a reboot / app update, if the user had it on -->
         <receiver
             android:name=".BootReceiver"

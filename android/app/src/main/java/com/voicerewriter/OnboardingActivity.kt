@@ -154,6 +154,7 @@ private fun OnboardingScreen(onLaunchDictation: () -> Unit, onGoHome: () -> Unit
     var micBlocked by remember { mutableStateOf(false) }
     var overlayGranted by remember { mutableStateOf(SetupUtils.canDrawOverlays(ctx)) }
     var a11yGranted by remember { mutableStateOf(SetupUtils.accessibilityEnabled(ctx)) }
+    var kbOn by remember { mutableStateOf(SetupUtils.keyboardEnabled(ctx)) }
 
     // Which models this phone gets, decided from its RAM and free storage before anything is
     // fetched — see [DeviceFit]. Computed once and remembered, because every flow selection
@@ -258,6 +259,7 @@ private fun OnboardingScreen(onLaunchDictation: () -> Unit, onGoHome: () -> Unit
                 micGranted = SetupUtils.micGranted(ctx)
                 overlayGranted = SetupUtils.canDrawOverlays(ctx)
                 a11yGranted = SetupUtils.accessibilityEnabled(ctx)
+                kbOn = SetupUtils.keyboardEnabled(ctx)
                 if (a11yGranted && a11yPhase != "skipped") a11yPhase = "on"
                 refreshPersonalization()
                 captureTryResult()
@@ -368,6 +370,8 @@ private fun OnboardingScreen(onLaunchDictation: () -> Unit, onGoHome: () -> Unit
                         a11yOn = a11yPhase == "on", a11ySkipped = a11yPhase == "skipped",
                         personalCount = listOf(toneDone, styleN > 0, dictN > 0, contactsDone).count { it },
                         onPersonalize = { ctx.startActivity(Intent(ctx, VocabActivity::class.java)) },
+                        kbOn = kbOn,
+                        onKeyboard = { ctx.startActivity(SetupUtils.keyboardSettingsIntent()) },
                         onStart = { finishOnboarding() },
                         onReplay = {
                             step = 0; a11yPhase = "list"
@@ -972,6 +976,7 @@ private fun TryItStep(
 private fun DoneStep(
     micOn: Boolean, sttOn: Boolean,
     a11yOn: Boolean, a11ySkipped: Boolean, personalCount: Int,
+    kbOn: Boolean, onKeyboard: () -> Unit,
     onPersonalize: () -> Unit, onStart: () -> Unit, onReplay: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
@@ -1008,6 +1013,23 @@ private fun DoneStep(
                     )
                 }
                 ActionPill(if (personalCount > 0) "$personalCount set up" else "Set up")
+            }
+            Spacer(Modifier.height(12.dp))
+            // Optional second way in, for anyone who skipped Accessibility or would rather not use an
+            // overlay. Offered here rather than as a step: nobody needs it to finish setup.
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(cs.surface)
+                    .border(1.dp, cs.outline, RoundedCornerShape(14.dp)).clickable { onKeyboard() }.padding(15.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Use it as a keyboard", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = cs.onBackground)
+                    Text(
+                        "A mic button in place of your keyboard. No extra permissions.",
+                        style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
+                    )
+                }
+                ActionPill(if (kbOn) "On" else "Set up")
             }
             Spacer(Modifier.height(14.dp))
             Text(
