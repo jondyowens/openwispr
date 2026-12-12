@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.view.inputmethod.InputMethodManager
 import android.provider.Settings as AndroidSettings
 import androidx.core.content.ContextCompat
 
@@ -37,6 +38,37 @@ object SetupUtils {
             AndroidSettings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
         ).orEmpty()
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == expected }
+    }
+
+    // ---- voice keyboard ----
+
+    /**
+     * Whether [imeId] (an `InputMethodInfo.id`, `package/class`) is our keyboard. The class part is
+     * matched by name rather than rebuilt from a ComponentName, so a build with a different
+     * application id (the debug build adds a suffix) is still recognised by its own package.
+     */
+    fun isOurKeyboard(imeId: String?, pkg: String): Boolean =
+        imeId != null &&
+            imeId.substringBefore('/') == pkg &&
+            imeId.substringAfter('/', "").endsWith("OpenWisprKeyboardService")
+
+    /** Switched on in Android's keyboard list (not necessarily the one in use). */
+    fun keyboardEnabled(ctx: Context): Boolean {
+        val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        return imm.enabledInputMethodList.any { isOurKeyboard(it.id, ctx.packageName) }
+    }
+
+    /** The keyboard the user is typing with right now. */
+    fun keyboardSelected(ctx: Context): Boolean = isOurKeyboard(
+        AndroidSettings.Secure.getString(ctx.contentResolver, AndroidSettings.Secure.DEFAULT_INPUT_METHOD),
+        ctx.packageName,
+    )
+
+    fun keyboardSettingsIntent() = Intent(AndroidSettings.ACTION_INPUT_METHOD_SETTINGS)
+
+    /** The system keyboard picker. Only shows from a foreground UI. */
+    fun showKeyboardPicker(ctx: Context) {
+        (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
     }
 
     // ---- bubble service ----

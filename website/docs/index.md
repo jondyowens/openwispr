@@ -74,7 +74,7 @@ Android 7.0 and newer, and macOS 13.3 (Ventura) and newer on both Apple Silicon 
 
 **Is OpenWispr a keyboard?**
 
-No. On Android it is a floating bubble plus an accessibility service, not an input method — you keep your own keyboard and OpenWispr writes into the field alongside it. It also appears in the text-selection toolbar for rewriting text you have already selected.
+Not a typing keyboard. On Android it is a floating bubble plus an accessibility service, so you keep your own keyboard and OpenWispr writes into the field alongside it. There is also an optional voice keyboard: an input method that is one big mic button, with no letters, for when you would rather not grant the accessibility permission. It also appears in the text-selection toolbar for rewriting text you have already selected.
 
 **Where does the documentation come from?**
 

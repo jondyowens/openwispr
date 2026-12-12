@@ -78,6 +78,7 @@
       "heading": "Bubble",
       "paragraphs": [
         "Two settings, and the second one changes its own description when it cannot do what it says.",
+        "<b>Voice keyboard</b> is a separate section just below this one. It is an alternative to the bubble that needs no overlay or accessibility permission; see <a href=\"/docs/text-insertion.html\">Text insertion and permissions</a>.",
         "<b>Show bubble</b> — <i>\"The floating tap-to-talk button\"</i> — is off until you turn it on, which is also what the setup card's Enable button does. Turning it on asks for the notification permission on Android 13 and up, then the overlay permission if it is missing.",
         "<b>Only on text fields</b> — <i>\"Appear only when you can type\"</i> — is on by default and makes the bubble behave like a contextual keyboard key, appearing when a text field takes focus and fading out when it loses it. It depends entirely on the accessibility service, so if that service is off the subtitle changes to <i>\"Needs auto-insert. The bubble stays visible until you turn it back on\"</i> and the bubble reverts to being always visible. That is the app explaining itself rather than silently ignoring your setting."
       ]

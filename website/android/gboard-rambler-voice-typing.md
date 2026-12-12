@@ -50,7 +50,7 @@ OpenWispr does the same two-stage job — transcribe, then clean up — with bot
 
 It runs on Android 7.0 and up, and OpenWispr chooses its models from your phone's memory and free storage on first run rather than handing every device the same 1GB download — a mid-range phone gets a smaller on-device model instead of an out-of-memory error. There is no usage limit, no account, and no paid tier; it is MIT-licensed, so the on-device claim is one you can verify in the [source](https://github.com/RohitAg13/openWispr) rather than take on trust.
 
-The honest gaps, because you'll find them anyway: OpenWispr is not a keyboard. It works through a floating bubble and Android's accessibility API, so you keep Gboard for typing and reach for OpenWispr to dictate — some people prefer that, others would rather have one place for everything, and if you're in the second group a keyboard-based tool suits you better. Rambler's conversational editing ("change Saturday to Sunday", "make this shorter") has no equivalent here. And Google has a distribution advantage no independent app can answer: Gboard is already installed on your phone, and OpenWispr is a deliberate download.
+The honest gaps, because you'll find them anyway: OpenWispr is not a full keyboard. It works through a floating bubble and Android's accessibility API, or through an optional voice keyboard that is one big mic button with no letter layout, so you keep Gboard for typing and reach for OpenWispr to dictate — some people prefer that, others would rather have one place for everything, and if you're in the second group a full keyboard-based tool suits you better. Rambler's conversational editing ("change Saturday to Sunday", "make this shorter") has no equivalent here. And Google has a distribution advantage no independent app can answer: Gboard is already installed on your phone, and OpenWispr is a deliberate download.
 
 The case for it is narrow and specific: dictation that doesn't depend on which phone you bought, doesn't depend on a connection, doesn't meter you, and never sends your voice anywhere to begin with.
 
@@ -70,7 +70,7 @@ Yes, and Google states the terms: "your text, audio input, and your corrections 
 
 **Is there an AI dictation option for a non-Pixel or older Android phone?**
 
-Yes — that's the gap OpenWispr is built for. It runs speech recognition and AI cleanup entirely on the device, on Android 7.0 and up, and picks a model sized to your phone's memory rather than assuming a flagship. It is free and MIT-licensed. It is not a keyboard, though: it dictates through a floating bubble alongside whatever keyboard you already use.
+Yes — that's the gap OpenWispr is built for. It runs speech recognition and AI cleanup entirely on the device, on Android 7.0 and up, and picks a model sized to your phone's memory rather than assuming a flagship. It is free and MIT-licensed. It is not a full keyboard, though: it dictates through a floating bubble alongside whatever keyboard you already use, or through an optional voice-only keyboard with a single mic button.
 
 **Is Rambler free?**
 

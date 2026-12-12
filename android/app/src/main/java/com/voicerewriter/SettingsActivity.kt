@@ -111,6 +111,8 @@ private fun SettingsScreen(repo: SettingsRepository, launch: (suspend () -> Unit
     // permissions / setup
     var bubbleOn by remember { mutableStateOf(BubbleService.isRunning || BubblePrefs.enabled(context)) }
     var a11yEnabled by remember { mutableStateOf(false) }
+    var kbEnabled by remember { mutableStateOf(false) }
+    var kbSelected by remember { mutableStateOf(false) }
     var showA11yConsent by remember { mutableStateOf(false) }
     var notifOn by remember { mutableStateOf(true) }
     var micGranted by remember { mutableStateOf(false) }
@@ -180,6 +182,7 @@ private fun SettingsScreen(repo: SettingsRepository, launch: (suspend () -> Unit
         reviewBeforeInsert = s.reviewBeforeInsert
         parakeetHotwordsExperimental = s.parakeetHotwordsExperimental
         a11yEnabled = SetupUtils.accessibilityEnabled(context)
+        kbEnabled = SetupUtils.keyboardEnabled(context); kbSelected = SetupUtils.keyboardSelected(context)
         notifOn = SetupUtils.notificationsGranted(context)
         micGranted = SetupUtils.micGranted(context)
         loaded = true
@@ -195,6 +198,7 @@ private fun SettingsScreen(repo: SettingsRepository, launch: (suspend () -> Unit
         val obs = LifecycleEventObserver { _, e ->
             if (e == Lifecycle.Event.ON_RESUME) {
                 a11yEnabled = SetupUtils.accessibilityEnabled(context)
+                kbEnabled = SetupUtils.keyboardEnabled(context); kbSelected = SetupUtils.keyboardSelected(context)
                 notifOn = SetupUtils.notificationsGranted(context)
                 micGranted = SetupUtils.micGranted(context)
                 val wanted = BubblePrefs.enabled(context) && SetupUtils.canDrawOverlays(context)
@@ -568,6 +572,26 @@ private fun SettingsScreen(repo: SettingsRepository, launch: (suspend () -> Unit
                         else "Appear only when you can type",
                         bubbleOnlyOnFields,
                     ) { bubbleOnlyOnFields = it; persist() }
+                }
+            }
+
+            // ---------------- VOICE KEYBOARD ----------------
+            // An alternative to the bubble that needs no overlay or accessibility grant: a keyboard
+            // that is one big mic button. Optional, so it never counts toward "setup complete".
+            Section("Voice keyboard") {
+                Card {
+                    NavRow(
+                        "Voice keyboard",
+                        when {
+                            kbSelected -> "In use. Tap the globe key to go back to your usual keyboard."
+                            kbEnabled -> "On. Pick it from the keyboard switcher when you want to dictate."
+                            else -> "A mic button in place of your keyboard. No extra permissions."
+                        },
+                    ) {
+                        // Not enabled yet: Android's keyboard list. Enabled: the picker, to switch to it.
+                        if (kbEnabled) SetupUtils.showKeyboardPicker(context)
+                        else context.startActivity(SetupUtils.keyboardSettingsIntent())
+                    }
                 }
             }
 

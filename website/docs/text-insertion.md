@@ -10,13 +10,13 @@ language: "en"
 
 Three ways to reach the field, tried in order, each one a degradation of the last — and a clipboard that stays untouched whenever the first one works.
 
-*First, what it isn't*
+*First, two ways in*
 
-## OpenWispr is not a keyboard
+## The bubble, or the voice keyboard
 
-Most Android dictation tools are input methods: you switch keyboards, dictate, and switch back. OpenWispr contains no input method at all. It is a floating bubble plus an accessibility service, which means you keep whatever keyboard you already use, and OpenWispr writes into the field beside it rather than replacing your typing surface.
+OpenWispr has two ways to put speech into a field, and you can use either or both. The floating bubble is a button over whatever app you are in, and it writes into the field beside your own keyboard through an accessibility service. The voice keyboard is an input method: you switch to it, and it replaces the keyboard area with one large mic button. It has no letter layout, so you switch back to your usual keyboard to type.
 
-That choice is the reason the accessibility permission exists, and it is also why the app has a fallback chain at all — an input method is handed a connection to the field, whereas an accessibility service has to go and find it.
+The difference matters for permissions. A keyboard is handed a direct connection to the field it is attached to, so it needs neither the accessibility service nor the overlay permission, only the microphone. The bubble has to go and find the field, which is the reason the accessibility permission and the fallback chain below exist. The rest of this page describes the bubble's route; the keyboard types straight into the field, or copies to the clipboard if no field is attached.
 
 *The chain*
 
@@ -104,7 +104,7 @@ Either the accessibility service is not enabled, or it could not find a focused 
 
 **Can I use OpenWispr as my keyboard?**
 
-No. It contains no input method. You keep your own keyboard and OpenWispr inserts alongside it, through the accessibility service or through the text-selection toolbar.
+Partly. The voice keyboard is a keyboard with one big mic button, plus a space bar and switch-keyboard, backspace and enter keys. It has no letters, so it is for dictating, not typing. When you dictate again right after existing text it adds a space for you. Turn it on in Android's keyboard settings, then pick it from the keyboard switcher, or use the Voice keyboard row in OpenWispr's Settings. If you would rather keep your own keyboard on screen, use the bubble instead.
 
 **Does the accessibility service read my screen?**
 
