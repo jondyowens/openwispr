@@ -96,7 +96,29 @@ object KeyboardField {
      */
     fun shouldReturnAfterTake(handoffTake: Boolean, sdk: Int): Boolean = handoffTake && sdk >= 28
 
-    private const val OPENERS = "([{\u201C\u2018\"'"
+    /**
+     * Whether a mic press may start a new take. Not while one is [starting] (settings still
+     * loading, so the stage has not moved yet) and not while a take is live, so two quick taps
+     * can never open the microphone twice. Idle, error and review are all free to start.
+     */
+    fun canBeginTake(stage: DictationController.Stage, starting: Boolean): Boolean =
+        !starting && when (stage) {
+            DictationController.Stage.IDLE,
+            DictationController.Stage.ERROR,
+            DictationController.Stage.REVIEW -> true
+            DictationController.Stage.WAITING_MODEL,
+            DictationController.Stage.RECORDING,
+            DictationController.Stage.TRANSCRIBING,
+            DictationController.Stage.CORRECTING -> false
+        }
+
+    /**
+     * Whether a finished take keeps its saved audio and text (settled, retryable from Home when
+     * history is on). An incognito take keeps nothing: it is deleted however it ends.
+     */
+    fun keepsAudio(incognito: Boolean): Boolean = !incognito
+
+    private const val OPENERS ="([{\u201C\u2018\"'"
     private const val CLOSERS = ".,;:!?)]}\u201D\u2019%"
 
     enum class Target { COMMIT, CLIPBOARD }

@@ -1,0 +1,4 @@
+The voice keyboard keeps nothing from incognito fields.
+
+• In incognito and private tabs it still types your words, but no recording, text or history entry stays on your phone afterwards, even if the dictation fails.
+• A quick double tap on the mic can no longer start two recordings at once.

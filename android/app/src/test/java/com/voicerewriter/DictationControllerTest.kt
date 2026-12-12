@@ -89,6 +89,21 @@ class DictationControllerTest {
         assertEquals("Nothing to insert. Try again.", controller.error.value)
     }
 
+    // ---- discardPending ----
+
+    @Test fun discardPendingLeavesAReviewedTakeOnScreen() {
+        controller.process(cloud.copy(polishLevel = PolishLevel.OFF), "hello there world")
+        controller.discardPending()
+        assertEquals(DictationController.Stage.REVIEW, controller.stage.value)
+    }
+
+    @Test fun discardPendingKeepsTheErrorMessage() {
+        controller.process(cloud.copy(polishLevel = PolishLevel.OFF), "   ") // errors: blank
+        controller.discardPending()
+        assertEquals(DictationController.Stage.ERROR, controller.stage.value)
+        assertEquals("Nothing to insert. Try again.", controller.error.value)
+    }
+
     // ---- skipPolish ----
 
     @Test fun polishSkippedWhenOff() {

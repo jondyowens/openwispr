@@ -153,6 +153,14 @@ class DictationController(
      * holding the button down.
      */
     fun start(settings: Settings, hostPkg: String?, holdToTalk: Boolean = false) {
+        // One recording at a time: a second start would open the recorder again on top of the
+        // live one. WAITING_MODEL is not blocked, its path re-enters start() on purpose.
+        if (_stage.value == Stage.RECORDING) return
+        // A previous take is no longer live. It keeps its audio and stays retryable from Home.
+        // Released before any check below can fail, so a failed start never leaves the last
+        // take's audio looking like this one's (discardPending would otherwise delete it).
+        pendingId?.let { PendingAudio.release(it) }
+        pendingId = null
         if (!micGranted()) {
             fail("Microphone permission denied.")
             return
@@ -172,10 +180,6 @@ class DictationController(
             val ctx = appContext
             Thread { runCatching { PendingAudio.purgeAll(ctx) } }.start()
         }
-        // A previous take is no longer live. It keeps its audio and stays retryable from Home.
-        pendingId?.let { PendingAudio.release(it) }
-        pendingId = null
-
         recStartMs = System.currentTimeMillis()
         val useVad = settings.vadAutoStop && !holdToTalk
         try {
@@ -454,6 +458,18 @@ class DictationController(
             runCatching { DictationHistory.record(ctx, entry) }
             runCatching { CorrectionCorpus.record(ctx, sample) }
         }.start()
+    }
+
+    /**
+     * Delete the current take's durable copy without touching [stage] or [error], so an error
+     * message stays on screen while nothing is left behind to retry. For takes that must not be
+     * kept, such as the keyboard's incognito ones.
+     */
+    fun discardPending() {
+        val id = pendingId ?: return
+        pendingId = null
+        val ctx = appContext
+        Thread { runCatching { PendingAudio.discard(ctx, id) } }.start()
     }
 
     /** Mark the durable copy settled, which makes it eligible for retention pruning. */

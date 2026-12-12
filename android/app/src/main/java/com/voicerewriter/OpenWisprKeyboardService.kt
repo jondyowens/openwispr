@@ -102,6 +102,10 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
     private lateinit var settingsRepo: SettingsRepository
     /** Settings of the take in flight, so stop() uses the same ones start() did. */
     private var takeSettings: Settings? = null
+    /** Whether the take in flight started in an incognito field; fixed for the whole take. */
+    private var takeIncognito = false
+    /** A take is between the mic press and controller.start(), while settings load. */
+    private var starting = false
 
     private var sensitive by mutableStateOf(false)
     private var incognito = false
@@ -126,7 +130,12 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
         }
         // A failed hand-off take goes back too, like a delivered or cancelled one.
         scope.launch {
-            controller.stage.collect { if (it == DictationController.Stage.ERROR) returnAfterHandoff() }
+            controller.stage.collect {
+                if (it != DictationController.Stage.ERROR) return@collect
+                // A failed incognito take is not kept for retry: the error stays, the audio goes.
+                if (!KeyboardField.keepsAudio(takeIncognito)) controller.discardPending()
+                returnAfterHandoff()
+            }
         }
     }
 
@@ -159,6 +168,7 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         if (KeyboardField.shouldAutoStart(imm.currentInputMethodSubtype?.mode, sensitive, arrivalHandled)) {
             arrivalHandled = true
+            // A take still running (or starting) is left alone; beginTake refuses a second one.
             beginTake(handoff = true)
             // Android remembers the subtype we were entered with, so a later normal selection of
             // this keyboard would look like another hand-off. Put the normal subtype back now.
@@ -193,7 +203,7 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
     override fun onDestroy() {
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
         repeatJob?.cancel()
-        controller.cancel()
+        controller.cancel(discardAudio = !KeyboardField.keepsAudio(takeIncognito))
         scope.cancel()
         super.onDestroy()
     }
@@ -202,12 +212,11 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
 
     private fun onMicDown() {
         pressedAtMs = System.currentTimeMillis()
-        when (controller.stage.value) {
-            DictationController.Stage.RECORDING -> stopOnRelease = true // a tap on a live recording stops it
-            DictationController.Stage.IDLE,
-            DictationController.Stage.ERROR,
-            DictationController.Stage.REVIEW -> beginTake()
-            else -> Unit // transcribing: wait for it
+        val stage = controller.stage.value
+        when {
+            stage == DictationController.Stage.RECORDING -> stopOnRelease = true // a tap on a live recording stops it
+            KeyboardField.canBeginTake(stage, starting) -> beginTake()
+            else -> Unit // starting or transcribing: wait for it
         }
     }
 
@@ -222,7 +231,7 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
     }
 
     private fun beginTake(handoff: Boolean = false) {
-        if (sensitive) return
+        if (sensitive || !KeyboardField.canBeginTake(controller.stage.value, starting)) return
         if (!SetupUtils.micGranted(this)) {
             message = "Allow the microphone to dictate."
             startActivity(
@@ -231,13 +240,22 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
             return
         }
         message = null
+        // Decided by the field the take starts in, not whichever field it ends in.
+        takeIncognito = incognito
+        // Set before the launch: until start() runs the stage is still idle, and a second tap
+        // in that window must not begin another take.
+        starting = true
         scope.launch {
-            val s = settingsRepo.settings.first()
-            takeSettings = s
-            handoffTake = handoff
-            // No VAD: hold-to-talk needs the finger to decide, and a tap-started take is ended by
-            // the next tap. The host package comes from the attached field, not window tracking.
-            controller.start(s, currentInputEditorInfo?.packageName, holdToTalk = true)
+            try {
+                val s = settingsRepo.settings.first()
+                takeSettings = s
+                handoffTake = handoff
+                // No VAD: hold-to-talk needs the finger to decide, and a tap-started take is ended by
+                // the next tap. The host package comes from the attached field, not window tracking.
+                controller.start(s, currentInputEditorInfo?.packageName, holdToTalk = true)
+            } finally {
+                starting = false
+            }
         }
     }
 
@@ -274,12 +292,15 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
                 message = "No field to type into. Copied to the clipboard."
             }
         }
-        // Incognito fields asked not to be learned from: type the text, keep no history of it.
-        if (!incognito) {
+        // Incognito fields asked not to be learned from: type the text, keep no history of it,
+        // and delete the saved audio rather than settling it (settled audio stays on Home).
+        if (KeyboardField.keepsAudio(takeIncognito)) {
             LastDictation.set(applicationContext, take.text)
             controller.record(take, take.text, edited = false)
+            controller.settle(take, take.text)
+        } else {
+            controller.discardPending()
         }
-        controller.settle(take, take.text)
         controller.cancel() // back to idle; the take is settled, so this keeps nothing
         returnAfterHandoff()
     }

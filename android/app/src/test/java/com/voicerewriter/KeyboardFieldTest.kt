@@ -144,4 +144,34 @@ class KeyboardFieldTest {
         assertFalse(KeyboardField.shouldReturnAfterTake(handoffTake = true, sdk = 27))
         assertFalse(KeyboardField.shouldReturnAfterTake(handoffTake = false, sdk = 36))
     }
+
+    // ---- one take at a time ----
+
+    @Test fun takesBeginFromIdleErrorOrReview() {
+        for (stage in listOf(DictationController.Stage.IDLE, DictationController.Stage.ERROR, DictationController.Stage.REVIEW)) {
+            assertTrue(stage.name, KeyboardField.canBeginTake(stage, starting = false))
+        }
+    }
+
+    @Test fun noTakeBeginsWhileOneIsLive() {
+        for (stage in listOf(
+            DictationController.Stage.WAITING_MODEL, DictationController.Stage.RECORDING,
+            DictationController.Stage.TRANSCRIBING, DictationController.Stage.CORRECTING,
+        )) {
+            assertFalse(stage.name, KeyboardField.canBeginTake(stage, starting = false))
+        }
+    }
+
+    @Test fun noTakeBeginsWhileOneIsStarting() {
+        for (stage in DictationController.Stage.values()) {
+            assertFalse(stage.name, KeyboardField.canBeginTake(stage, starting = true))
+        }
+    }
+
+    // ---- incognito ----
+
+    @Test fun onlyNonIncognitoTakesKeepTheirAudio() {
+        assertTrue(KeyboardField.keepsAudio(incognito = false))
+        assertFalse(KeyboardField.keepsAudio(incognito = true))
+    }
 }
