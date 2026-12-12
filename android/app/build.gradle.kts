@@ -15,7 +15,7 @@ android {
         // behaviour changes handled in this migration (edge-to-edge, predictive back,
         // 16 KB native page alignment) noted at each site.
         targetSdk = 36
-        versionCode = 14
+        versionCode = 15
         // Kept in step with the git tag and macOS MARKETING_VERSION from 1.1.0 on; before this
         // release the three drifted apart (Android 1.0.1 / tag v0.2.1 / macOS 0.2.1).
         versionName = "1.8.0"

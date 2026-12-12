@@ -11,7 +11,10 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,8 +47,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -66,6 +75,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The voice keyboard: the keyboard area becomes one large mic button (tap to start and stop, or
@@ -238,6 +248,12 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
         if (!switched) imm.showInputMethodPicker()
     }
 
+    /** Moves the cursor [n] characters (negative is left) with key events, so no field text is read. */
+    private fun moveCursor(n: Int) {
+        val key = if (n > 0) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+        repeat(kotlin.math.abs(n)) { sendDownUpKeyEvents(key) }
+    }
+
     private fun backspaceOnce() {
         // A key event, not deleteSurroundingText: it deletes the selection when there is one.
         sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
@@ -317,7 +333,11 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SideKey(Icons.Default.Language, "Switch keyboard") { switchKeyboard() }
-                SpaceBar(Modifier.weight(1f)) { currentInputConnection?.commitText(" ", 1) }
+                SpaceBar(
+                    Modifier.weight(1f),
+                    onTap = { currentInputConnection?.commitText(" ", 1) },
+                    onSteps = ::moveCursor,
+                )
                 HoldKey(Icons.AutoMirrored.Filled.Backspace, "Backspace", ::startBackspaceRepeat, ::stopBackspaceRepeat)
                 SideKey(Icons.AutoMirrored.Filled.KeyboardReturn, "Enter") { enter() }
             }
@@ -371,15 +391,49 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
         ) { Icon(icon, label, tint = cs.onSurface) }
     }
 
+    /**
+     * Tap inserts a space. Held past [SPACE_HOLD_MS] it becomes a cursor handle: a haptic tick,
+     * then sliding left or right reports whole steps through [onSteps], and lifting inserts nothing.
+     */
     @Composable
-    private fun SpaceBar(modifier: Modifier, onClick: () -> Unit) {
+    private fun SpaceBar(modifier: Modifier, onTap: () -> Unit, onSteps: (Int) -> Unit) {
         val cs = MaterialTheme.colorScheme
+        val haptic = LocalHapticFeedback.current
+        val stepPx = with(LocalDensity.current) { CURSOR_STEP_DP.dp.toPx() }
+        val tap = rememberUpdatedState(onTap)
+        val steps = rememberUpdatedState(onSteps)
         Box(
             modifier
                 .height(44.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(cs.surfaceVariant)
-                .clickable(onClick = onClick),
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "Space"
+                    onClick("Space") { tap.value(); true }
+                }
+                .pointerInput(stepPx) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        var cancelled = false
+                        val up = withTimeoutOrNull(SPACE_HOLD_MS) {
+                            waitForUpOrCancellation().also { if (it == null) cancelled = true }
+                        }
+                        if (up != null) { tap.value(); return@awaitEachGesture }
+                        if (cancelled) return@awaitEachGesture
+                        // Still down after the hold delay: cursor mode until the finger lifts.
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        var drag = 0f
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            drag += change.position.x - change.previousPosition.x
+                            val move = KeyboardField.cursorMove(drag, stepPx)
+                            drag = move.remainder
+                            if (move.steps != 0) steps.value(move.steps)
+                            change.consume()
+                        }
+                    }
+                },
         )
     }
 
@@ -406,5 +460,11 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
     private companion object {
         /** Past this, a press is push-to-talk and releasing it ends the take. */
         const val HOLD_MS = 450L
+
+        /** A press on the space bar still down after this is a cursor drag, not a space. */
+        const val SPACE_HOLD_MS = 200L
+
+        /** Horizontal travel per cursor step while dragging the space bar. */
+        const val CURSOR_STEP_DP = 14
     }
 }

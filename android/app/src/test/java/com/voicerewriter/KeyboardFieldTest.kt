@@ -82,4 +82,43 @@ class KeyboardFieldTest {
         assertEquals("", KeyboardField.leadingSpace("d", ""))
         assertEquals("", KeyboardField.leadingSpace("d", " already spaced"))
     }
+
+    @Test fun dragBelowOneStepMovesNothing() {
+        val m = KeyboardField.cursorMove(9f, 10f)
+        assertEquals(0, m.steps)
+        assertEquals(9f, m.remainder, 0.001f)
+    }
+
+    @Test fun exactlyOneStepMovesOne() {
+        val m = KeyboardField.cursorMove(10f, 10f)
+        assertEquals(1, m.steps)
+        assertEquals(0f, m.remainder, 0.001f)
+    }
+
+    @Test fun severalStepsKeepTheRemainder() {
+        val m = KeyboardField.cursorMove(37f, 10f)
+        assertEquals(3, m.steps)
+        assertEquals(7f, m.remainder, 0.001f)
+    }
+
+    @Test fun leftDragMovesNegativeSteps() {
+        val m = KeyboardField.cursorMove(-25f, 10f)
+        assertEquals(-2, m.steps)
+        assertEquals(-5f, m.remainder, 0.001f)
+    }
+
+    @Test fun reversingKeepsTheRemainder() {
+        val right = KeyboardField.cursorMove(7f, 10f)
+        val shortBack = KeyboardField.cursorMove(right.remainder - 12f, 10f) // 12 px back: still under a step
+        assertEquals(0, shortBack.steps)
+        assertEquals(-5f, shortBack.remainder, 0.001f)
+        val back = KeyboardField.cursorMove(right.remainder - 17f, 10f) // 17 px back: one step left
+        assertEquals(-1, back.steps)
+        assertEquals(0f, back.remainder, 0.001f)
+    }
+
+    @Test fun zeroOrNegativeStepSizeMovesNothing() {
+        assertEquals(0, KeyboardField.cursorMove(100f, 0f).steps)
+        assertEquals(0, KeyboardField.cursorMove(100f, -5f).steps)
+    }
 }
