@@ -63,6 +63,21 @@ object KeyboardField {
         return " "
     }
 
+    /** Whole cursor steps to take now, and the drag left over for the next move. */
+    data class CursorMove(val steps: Int, val remainder: Float)
+
+    /**
+     * Turns horizontal drag into whole cursor steps. [drag] is the drag so far, including any
+     * remainder carried from the last call, and [stepPx] is the travel per step. Positive is
+     * right, negative is left. A non-positive [stepPx] moves nothing, so a bad density value can
+     * never spin the cursor.
+     */
+    fun cursorMove(drag: Float, stepPx: Float): CursorMove {
+        if (stepPx <= 0f) return CursorMove(0, 0f)
+        val steps = (drag / stepPx).toInt() // truncates toward zero, so left and right agree
+        return CursorMove(steps, drag - steps * stepPx)
+    }
+
     private const val OPENERS = "([{\u201C\u2018\"'"
     private const val CLOSERS = ".,;:!?)]}\u201D\u2019%"
 

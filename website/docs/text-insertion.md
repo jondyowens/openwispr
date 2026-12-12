@@ -104,7 +104,7 @@ Either the accessibility service is not enabled, or it could not find a focused 
 
 **Can I use OpenWispr as my keyboard?**
 
-Partly. The voice keyboard is a keyboard with one big mic button, plus a space bar and switch-keyboard, backspace and enter keys. It has no letters, so it is for dictating, not typing. When you dictate again right after existing text it adds a space for you. Turn it on in Android's keyboard settings, then pick it from the keyboard switcher, or use the Voice keyboard row in OpenWispr's Settings. If you would rather keep your own keyboard on screen, use the bubble instead.
+Partly. The voice keyboard is a keyboard with one big mic button, plus a space bar and switch-keyboard, backspace and enter keys. Hold the space bar and slide left or right to move the cursor. It has no letters, so it is for dictating, not typing. When you dictate again right after existing text it adds a space for you. Turn it on in Android's keyboard settings, then pick it from the keyboard switcher, or use the Voice keyboard row in OpenWispr's Settings. If you would rather keep your own keyboard on screen, use the bubble instead.
 
 **Does the accessibility service read my screen?**
 

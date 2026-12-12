@@ -1,0 +1,4 @@
+Move the cursor from the voice keyboard.
+
+• Hold the space bar until you feel a tap, then slide left or right to move the cursor. A quick tap still types a space.
+• Works in every field, passwords included, because it reads nothing.
