@@ -78,6 +78,24 @@ object KeyboardField {
         return CursorMove(steps, drag - steps * stepPx)
     }
 
+    /** The input method subtype mode other keyboards use to find a voice input method. */
+    const val VOICE_MODE = "voice"
+
+    /**
+     * Whether to start dictating the moment the keyboard shows. True when it was entered through
+     * its voice subtype (another keyboard's mic key), the field is not sensitive, and this
+     * arrival has not already been acted on. [alreadyHandled] stops a rotation or re-focus from
+     * starting a second take.
+     */
+    fun shouldAutoStart(subtypeMode: String?, sensitive: Boolean, alreadyHandled: Boolean): Boolean =
+        VOICE_MODE.equals(subtypeMode, ignoreCase = true) && !sensitive && !alreadyHandled
+
+    /**
+     * Whether to go back to the previous keyboard once a take ends. Only for takes a hand-off
+     * started, and only where the platform can name a previous keyboard (API 28).
+     */
+    fun shouldReturnAfterTake(handoffTake: Boolean, sdk: Int): Boolean = handoffTake && sdk >= 28
+
     private const val OPENERS = "([{\u201C\u2018\"'"
     private const val CLOSERS = ".,;:!?)]}\u201D\u2019%"
 

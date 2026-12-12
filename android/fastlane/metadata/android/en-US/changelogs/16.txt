@@ -1,0 +1,5 @@
+HeliBoard's mic key can now open OpenWispr.
+
+• Tap the mic key in HeliBoard: OpenWispr starts listening right away. Tap to stop, your text appears and HeliBoard comes back.
+• Picking OpenWispr from the keyboard switcher works as before.
+• If another voice typing app is enabled, Android may give it the mic key instead.

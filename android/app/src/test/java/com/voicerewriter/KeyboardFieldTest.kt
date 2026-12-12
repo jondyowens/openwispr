@@ -121,4 +121,27 @@ class KeyboardFieldTest {
         assertEquals(0, KeyboardField.cursorMove(100f, 0f).steps)
         assertEquals(0, KeyboardField.cursorMove(100f, -5f).steps)
     }
+
+    @Test fun voiceSubtypeAutoStarts() {
+        assertTrue(KeyboardField.shouldAutoStart("voice", sensitive = false, alreadyHandled = false))
+        assertTrue(KeyboardField.shouldAutoStart("VOICE", sensitive = false, alreadyHandled = false))
+    }
+
+    @Test fun otherSubtypesDoNotAutoStart() {
+        assertFalse(KeyboardField.shouldAutoStart("keyboard", sensitive = false, alreadyHandled = false))
+        assertFalse(KeyboardField.shouldAutoStart(null, sensitive = false, alreadyHandled = false))
+        assertFalse(KeyboardField.shouldAutoStart("", sensitive = false, alreadyHandled = false))
+    }
+
+    @Test fun sensitiveFieldsAndRepeatArrivalsDoNotAutoStart() {
+        assertFalse(KeyboardField.shouldAutoStart("voice", sensitive = true, alreadyHandled = false))
+        assertFalse(KeyboardField.shouldAutoStart("voice", sensitive = false, alreadyHandled = true))
+    }
+
+    @Test fun returnsOnlyForHandoffTakesOnApi28Plus() {
+        assertTrue(KeyboardField.shouldReturnAfterTake(handoffTake = true, sdk = 28))
+        assertTrue(KeyboardField.shouldReturnAfterTake(handoffTake = true, sdk = 36))
+        assertFalse(KeyboardField.shouldReturnAfterTake(handoffTake = true, sdk = 27))
+        assertFalse(KeyboardField.shouldReturnAfterTake(handoffTake = false, sdk = 36))
+    }
 }
