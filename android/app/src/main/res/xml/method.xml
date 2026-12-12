@@ -1,2 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<input-method xmlns:android="http://schemas.android.com/apk/res/android" />
+<input-method xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Voice first: InputMethodManager.getShortcutInputMethodsAndSubtypes only inspects as many
+         subtype slots as the IME has enabled subtypes, so the voice one must sit in slot 0.
+         It is auxiliary and does NOT override the implicit default: a normal selection of this
+         keyboard must land on the keyboard subtype, not look like a hand-off. -->
+    <subtype
+        android:label="@string/keyboard_label"
+        android:imeSubtypeLocale="en_US"
+        android:imeSubtypeMode="voice"
+        android:isAuxiliary="true" />
+    <subtype
+        android:label="@string/keyboard_label"
+        android:imeSubtypeLocale="en_US"
+        android:imeSubtypeMode="keyboard" />
+</input-method>

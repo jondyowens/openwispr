@@ -2,6 +2,7 @@ package com.voicerewriter
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
@@ -109,6 +110,11 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
     private var stopOnRelease = false
     private var repeatJob: Job? = null
 
+    /** This arrival through the voice subtype has been acted on; cleared when the input ends. */
+    private var arrivalHandled = false
+    /** The take in flight was started by another keyboard's mic key, so ending it returns there. */
+    private var handoffTake = false
+
     override fun onCreate() {
         super.onCreate()
         savedStateController.performAttach()
@@ -117,6 +123,10 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
         settingsRepo = SettingsRepository(applicationContext)
         controller = DictationController(applicationContext, scope).also { c ->
             c.onTake = { take -> deliver(take) }
+        }
+        // A failed hand-off take goes back too, like a delivered or cancelled one.
+        scope.launch {
+            controller.stage.collect { if (it == DictationController.Stage.ERROR) returnAfterHandoff() }
         }
     }
 
@@ -145,6 +155,24 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
         super.onStartInputView(info, restarting)
         // Back from the permission prompt: drop the "allow the microphone" note once it is granted.
         if (SetupUtils.micGranted(this)) message = null
+        // Entered through the voice subtype (another keyboard's mic key): dictate right away.
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        if (KeyboardField.shouldAutoStart(imm.currentInputMethodSubtype?.mode, sensitive, arrivalHandled)) {
+            arrivalHandled = true
+            beginTake(handoff = true)
+            // Android remembers the subtype we were entered with, so a later normal selection of
+            // this keyboard would look like another hand-off. Put the normal subtype back now.
+            resetToKeyboardSubtype(imm)
+        }
+    }
+
+    private fun resetToKeyboardSubtype(imm: InputMethodManager) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+        val id = ComponentName(this, OpenWisprKeyboardService::class.java).flattenToShortString()
+        val imi = imm.inputMethodList.firstOrNull { it.id == id } ?: return
+        val keyboard = (0 until imi.subtypeCount).map { imi.getSubtypeAt(it) }
+            .firstOrNull { !KeyboardField.VOICE_MODE.equals(it.mode, ignoreCase = true) } ?: return
+        switchInputMethod(id, keyboard)
     }
 
     /**
@@ -155,6 +183,8 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
         repeatJob?.cancel()
+        if (finishingInput) arrivalHandled = false
+        handoffTake = false // the keyboard is leaving anyway; do not switch again after the take
         if (controller.stage.value == DictationController.Stage.RECORDING) {
             takeSettings?.let { controller.stop(it) }
         }
@@ -191,7 +221,7 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
         stopOnRelease = false
     }
 
-    private fun beginTake() {
+    private fun beginTake(handoff: Boolean = false) {
         if (sensitive) return
         if (!SetupUtils.micGranted(this)) {
             message = "Allow the microphone to dictate."
@@ -204,6 +234,7 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
         scope.launch {
             val s = settingsRepo.settings.first()
             takeSettings = s
+            handoffTake = handoff
             // No VAD: hold-to-talk needs the finger to decide, and a tap-started take is ended by
             // the next tap. The host package comes from the attached field, not window tracking.
             controller.start(s, currentInputEditorInfo?.packageName, holdToTalk = true)
@@ -213,6 +244,18 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
     private fun cancelTake() {
         controller.cancel(discardAudio = true)
         stopOnRelease = false
+        returnAfterHandoff()
+    }
+
+    /** After a hand-off take ends, go back to the keyboard the user came from. */
+    private fun returnAfterHandoff() {
+        if (!KeyboardField.shouldReturnAfterTake(handoffTake, Build.VERSION.SDK_INT)) return
+        handoffTake = false
+        // Let the committed text reach the field before the input connection is torn down.
+        scope.launch {
+            delay(RETURN_DELAY_MS)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) switchToPreviousInputMethod()
+        }
     }
 
     /** Where a finished take goes: the attached field, else the clipboard. */
@@ -238,6 +281,7 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
         }
         controller.settle(take, take.text)
         controller.cancel() // back to idle; the take is settled, so this keeps nothing
+        returnAfterHandoff()
     }
 
     // ---------------- keys ----------------
@@ -460,6 +504,9 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
     private companion object {
         /** Past this, a press is push-to-talk and releasing it ends the take. */
         const val HOLD_MS = 450L
+
+        /** Pause between delivering a hand-off take and switching back, so the text lands first. */
+        const val RETURN_DELAY_MS = 150L
 
         /** A press on the space bar still down after this is a cursor drag, not a space. */
         const val SPACE_HOLD_MS = 200L
