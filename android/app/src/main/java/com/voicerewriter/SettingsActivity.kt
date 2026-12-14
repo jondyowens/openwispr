@@ -583,7 +583,7 @@ private fun SettingsScreen(repo: SettingsRepository, launch: (suspend () -> Unit
                     NavRow(
                         "Voice keyboard",
                         when {
-                            kbSelected -> "In use. Tap the globe key to go back to your usual keyboard."
+                            kbSelected -> "In use. Tap the keyboard button at the bottom of the screen to go back to your usual keyboard."
                             kbEnabled -> "On. Pick it from the keyboard switcher when you want to dictate."
                             else -> "A mic button in place of your keyboard. No extra permissions."
                         },

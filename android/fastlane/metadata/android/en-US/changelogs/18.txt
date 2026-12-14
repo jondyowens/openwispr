@@ -1,0 +1,5 @@
+The voice keyboard's globe key is now a settings key.
+
+• Tap it to open OpenWispr.
+• Hold it to pick another keyboard.
+• To go back to your usual keyboard, use the keyboard button Android shows at the bottom of the screen.

@@ -10,8 +10,9 @@ import android.os.Build
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -32,8 +33,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -80,14 +81,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The voice keyboard: the keyboard area becomes one large mic button (tap to start and stop, or
- * hold to talk) and a thin row with switch-keyboard, backspace and enter. There is deliberately
+ * hold to talk) and a thin row with settings, space, backspace and enter. There is deliberately
  * no letter layout; people switch to their normal keyboard to type.
  *
  * It runs the same pipeline as the floating bubble, through [DictationController], and delivers
  * with `commitText` on the field it is attached to. It never calls the accessibility service, and
  * it never starts an Activity to dictate: that would take window focus and detach the
  * InputConnection this whole class exists to hold. (The one exception is asking for the mic
- * permission, which a service cannot do. See [MicPermissionActivity].)
+ * permission, which a service cannot do. See [MicPermissionActivity]. The settings key opens the
+ * app too, but that is the user leaving the keyboard, not a dictation.)
  */
 class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
 
@@ -307,10 +309,18 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
 
     // ---------------- keys ----------------
 
-    private fun switchKeyboard() {
-        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        val switched = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && switchToPreviousInputMethod()
-        if (!switched) imm.showInputMethodPicker()
+    /**
+     * Brings the OpenWispr app forward as the launcher would. Android shows its own keyboard
+     * switcher while a keyboard is up, so this key opens the app instead of switching.
+     */
+    private fun openApp() {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** Held settings key: the system picker, so a keyboard with no letters never strands anyone. */
+    private fun showKeyboardPicker() {
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
     }
 
     /** Moves the cursor [n] characters (negative is left) with key events, so no field text is read. */
@@ -397,7 +407,7 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SideKey(Icons.Default.Language, "Switch keyboard") { switchKeyboard() }
+                SideKey(Icons.Default.Settings, "Open OpenWispr", onLongClick = ::showKeyboardPicker) { openApp() }
                 SpaceBar(
                     Modifier.weight(1f),
                     onTap = { currentInputConnection?.commitText(" ", 1) },
@@ -443,15 +453,21 @@ class OpenWisprKeyboardService : InputMethodService(), LifecycleOwner, SavedStat
         }
     }
 
+    @OptIn(ExperimentalFoundationApi::class) // combinedClickable, for the long press
     @Composable
-    private fun SideKey(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    private fun SideKey(
+        icon: androidx.compose.ui.graphics.vector.ImageVector,
+        label: String,
+        onLongClick: (() -> Unit)? = null,
+        onClick: () -> Unit,
+    ) {
         val cs = MaterialTheme.colorScheme
         Box(
             Modifier
                 .size(width = 64.dp, height = 44.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(cs.surfaceVariant)
-                .clickable(onClick = onClick),
+                .combinedClickable(onLongClick = onLongClick, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, label, tint = cs.onSurface) }
     }
