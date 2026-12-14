@@ -67,15 +67,23 @@ When the microphone permission is not granted, the keyboard SHALL NOT start reco
 - **THEN** the keyboard explains why and opens the app's permission flow
 
 ### Requirement: Voice-only keyboard surface
-The keyboard SHALL present a mic button as its main control, usable by tap (toggle) or by holding (talk while held), and SHALL NOT include a letter or symbol layout. It SHALL include a key to switch to another keyboard, a space bar, a backspace key (with repeat), and an enter key that performs the field's IME action. Holding the space bar SHALL enter a cursor mode in which sliding left or right moves the cursor, without reading the field's text.
+The keyboard SHALL present a mic button as its main control, usable by tap (toggle) or by holding (talk while held), and SHALL NOT include a letter or symbol layout. It SHALL include a settings key that opens the OpenWispr app, a space bar, a backspace key (with repeat), and an enter key that performs the field's IME action. Holding the space bar SHALL enter a cursor mode in which sliding left or right moves the cursor, without reading the field's text.
 
 #### Scenario: Hold to talk
 - **WHEN** the user holds the mic button, speaks, and releases
 - **THEN** recording ends on release and the processed text is inserted
 
+#### Scenario: Settings key opens the app
+- **WHEN** the user taps the settings key
+- **THEN** the OpenWispr app opens in front of the current app
+
+#### Scenario: Settings key during a take
+- **WHEN** the user taps the settings key while recording
+- **THEN** the app opens and the take ends as it does when the keyboard is hidden mid-recording
+
 #### Scenario: No way to get stuck
 - **WHEN** the keyboard is showing
-- **THEN** a switch-keyboard key is always visible and moves to the previous or next keyboard
+- **THEN** the user can leave it through Android's keyboard switcher, or by holding the settings key, which opens Android's keyboard picker
 
 #### Scenario: Space bar
 - **WHEN** the user taps the space bar and lifts before the hold delay
@@ -106,7 +114,7 @@ The keyboard SHALL NOT record, transcribe, or send audio for password fields, an
 
 #### Scenario: Password field
 - **WHEN** the attached field is a password field
-- **THEN** the mic control is disabled and the switch, backspace and enter keys still work
+- **THEN** the mic control is disabled and the settings, backspace and enter keys still work
 
 ### Requirement: Incognito fields are dictated into without history
 The keyboard SHALL allow dictation into fields that ask not to be learned from (incognito and private browsing fields). It SHALL NOT save such a take to history or as the last dictation, and SHALL NOT leave its audio or text on the device once the take ends, however it ends. Whether a take is incognito SHALL be decided by the field it started in.
